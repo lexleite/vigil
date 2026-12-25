@@ -218,7 +218,7 @@ defaults, commented.
 | `alarm_actions.tour_secs` | seconds 2..600 | 10 | Each camera of a rule's tour full screen this long. |
 | `alarm_actions.plates` | plates, comma-separated | `""` | The licence plates that raise the alarm `plate` when a camera reads one (whole plates; case, spaces and the Latin and Cyrillic look-alikes do not count, `?` any one character, `*` alone every plate; [Licence plates](#licence-plates)). |
 | `time.ntp`, `time.ntp_interval` | boolean, minutes 10..1440 | `true`, 60 | NTP on (the firmware's ntpd, with the servers of `/etc/ntp.conf`), and how often vigild checks itself. |
-| `ui.language`, `date_format`, `time_format` | enums | `en`, `YYYY-MM-DD`, `24h` | The on-screen UI. |
+| `ui.language`, `date_format`, `time_format` | enums | `en`, `YYYY-MM-DD`, `24h` | The on-screen UI. The language (`en`, `es`, `ru`, `zh`) is also the web interface's where a browser has not chosen its own (docs/i18n.md). |
 | `api.listen` | `"port"` or `"a.b.c.d:port"` | `"0.0.0.0:8080"` | Where the API listens (IPv4). Empty: no API. A change moves it at once ([Ports](#ports)). |
 | `api.auth` | boolean | `true` | Require a login. See [Authentication](#authentication). |
 | `api.user` | string | `"root"` | The system account: it logs in with every permission (and as `admin` while no user of that name exists). |
@@ -1482,10 +1482,11 @@ size, where the platform can (`hal_dec_still`: SigmaStar, Novatek, HiSilicon,
 Rockchip, Intel; `docs/platforms/*.md` say which ran on a board): a
 decoder and its share of the media memory taken for a moment and given
 back. It waits for the next keyframe when the session keeps none (up to 5
-s). Elsewhere, or without room for that decoder now, it is the picture the
-channel's tile decodes (the sub-stream in a grid). XM's cameras give
-their sub-stream's size as their own snapshot: a NETIP camera added by a
-search gets `snapshot_source: nvr`.
+s). A recorder short of memory makes it 2 or 4 times smaller each way
+rather than run out. Elsewhere, or without room for that decoder now, it is
+the picture the channel's tile decodes (the sub-stream in a grid). XM's
+cameras give their sub-stream's size as their own snapshot: a NETIP camera
+added by a search gets `snapshot_source: nvr`.
 
 **At a size**, as OpenIPC majestic's `image.jpg` (and the web port's
 [`/image.jpg`](web.md#snapshots-ptz)): `width`, `height` (pixels; one alone
@@ -3504,7 +3505,7 @@ to the browser instead, `GET /api/v1/record/export.mp4` (above,
 | `GET /api/v1/backup/jobs/<id>` | One job, with its `files` (`[{"name", "camera", "stream", "from", "to", "bytes", "estimate", "state"}]`, `state` `waiting`, `writing`, `done`, `failed`, `empty`). |
 | `DELETE /api/v1/backup/jobs/<id>` | Cancel it (queued or running: the file being written is removed, the done ones stay), or forget it once it ended (`{"id", "state": "forgotten"}`). |
 
-A job: `{"id", "state": "queued" | "running" | "done" | "failed" | "cancelled", "dest", "label", "dir", "user", "cameras", "from", "to", "events", "layout", "gaps", "eject", "ejected", "planned", "files_total", "files_done", "files_failed", "current", "bytes_total", "bytes_done", "current_bytes", "current_estimate", "progress", "speed" (bytes/s), "eta" (s), "held" (waiting for the recording writer), "created", "started", "finished", "message"}`.
+A job: `{"id", "state": "queued" | "running" | "done" | "failed" | "cancelled", "dest", "label", "dir", "user", "cameras", "from", "to", "events", "layout", "gaps", "eject", "ejected", "eject_note" (only when the unmount asked for did not come off: why), "planned", "files_total", "files_done", "files_failed", "current", "bytes_total", "bytes_done", "current_bytes", "current_estimate", "progress", "speed" (bytes/s), "eta" (s), "held" (waiting for the recording writer), "created", "started", "finished", "message"}`.
 A job is `done` when its files are written even if some could not be read
 (a chunk the ring reused meanwhile: `files_failed`, said in `message`), and
 `failed` when nothing was there, the destination had no room for the
